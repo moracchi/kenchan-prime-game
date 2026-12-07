@@ -1,0 +1,18 @@
+{
+  "name": "けんちゃんの素数集めゲーム",
+  "short_name": "素数集め",
+  "description": "1から100・300・500・1000の数字から素数をタッチして集めるポップなゲーム！",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF9EC",
+  "theme_color": "#38BDF8",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

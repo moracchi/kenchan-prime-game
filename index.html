@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="soda">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="けんちゃんの素数">
+  <meta name="theme-color" content="#38BDF8">
+  <title>けんちゃんの素数集めゲーム</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <!-- 背景デコレーション -->
+  <div class="bg-decor" aria-hidden="true">
+    <span class="bg-bubble b1">2</span>
+    <span class="bg-bubble b2">3</span>
+    <span class="bg-bubble b3">5</span>
+    <span class="bg-bubble b4">7</span>
+    <span class="bg-bubble b5">11</span>
+    <span class="bg-bubble b6">13</span>
+    <span class="bg-bubble b7">31</span>
+    <span class="bg-bubble b8">97</span>
+    <span class="bg-bubble b9">131</span>
+    <span class="bg-bubble b10">997</span>
+  </div>
+
+  <!-- FEVER枠エフェクト -->
+  <div id="fever-frame" class="fever-frame" aria-hidden="true"></div>
+
+  <!-- パーティクル用Canvas & フローティングテキスト -->
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+  <div id="float-layer" class="float-layer" aria-hidden="true"></div>
+
+  <!-- 実績・ミッション通知トースト -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <div id="app" class="app-shell">
+    <!-- ==================== タイトル画面 ==================== -->
+    <section id="screen-home" class="screen screen--home is-active" aria-label="タイトル画面">
+      <header class="home-topbar">
+        <div class="player-level-card" id="home-level-card">
+          <span class="level-badge" id="home-level-badge">Lv.1</span>
+          <div class="level-meta">
+            <div class="level-title" id="home-title-text">🥚 そすうのたまご</div>
+            <div class="level-xp-bar">
+              <div class="level-xp-fill" id="home-xp-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="star-pill" title="ミッションスター">
+            <span>⭐</span>
+            <span id="home-stars">0</span>
+          </div>
+        </div>
+
+        <div class="home-topbar-actions">
+          <button type="button" class="pill-btn pill-btn--name" id="btn-edit-name" aria-label="プレイヤー名を変更">
+            <span class="pill-icon">👤</span>
+            <span id="home-player-name">けんちゃん</span>
+            <span class="edit-mini">✎</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-theme" aria-label="テーマをかえる" title="テーマをかえる">🎨</button>
+          <button type="button" class="icon-btn" id="btn-sound-home" aria-label="効果音のオンオフ" title="おと">🔊</button>
+        </div>
+      </header>
+
+      <main class="home-main">
+        <div class="hero-banner">
+          <div class="hero-mascot" id="home-mascot"></div>
+          <div class="hero-text">
+            <div class="hero-kicker">✨ きらきら宝石ナンバーをみつけよう！ ✨</div>
+            <h1 class="hero-title">
+              <span class="title-accent">けんちゃんの</span>
+              <span class="title-main">素数集めゲーム</span>
+            </h1>
+            <p class="hero-sub">素数をタッチしてハイスコア＆ランキング1位をめざそう！</p>
+          </div>
+        </div>
+
+        <!-- ステージ選択 2x2 -->
+        <div class="stage-grid" id="stage-grid" role="list"></div>
+
+        <!-- プレイオプション行 -->
+        <div class="home-options-row">
+          <label class="assist-toggle" for="toggle-assist">
+            <input type="checkbox" id="toggle-assist">
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="assist-text">
+              <strong>れんしゅうアシスト</strong>
+              <small>2・5の倍数をうすくする（ランキング対象外）</small>
+            </span>
+          </label>
+          <button type="button" class="pill-btn pill-btn--howto" id="btn-howto">❓ あそびかた＆コツ</button>
+        </div>
+
+        <!-- 下部：デイリーミッション & メニュー -->
+        <div class="home-lower">
+          <div class="daily-card">
+            <div class="daily-header">
+              <span class="daily-title">🎯 きょうのミッション</span>
+              <span class="daily-sub" id="daily-progress-label">0 / 3</span>
+            </div>
+            <div class="daily-list" id="daily-list"></div>
+          </div>
+
+          <nav class="home-menu-grid" aria-label="サブメニュー">
+            <button type="button" class="menu-tile menu-tile--rank" id="btn-open-ranking">
+              <span class="menu-tile-icon">🏆</span>
+              <span class="menu-tile-label">ランキング</span>
+              <span class="menu-tile-badge" id="badge-rank-total">TOP10</span>
+            </button>
+            <button type="button" class="menu-tile menu-tile--dex" id="btn-open-dex">
+              <span class="menu-tile-icon">📘</span>
+              <span class="menu-tile-label">素数ずかん</span>
+              <span class="menu-tile-badge" id="badge-dex-count">0 / 168</span>
+            </button>
+            <button type="button" class="menu-tile menu-tile--ach" id="btn-open-achievements">
+              <span class="menu-tile-icon">🎖️</span>
+              <span class="menu-tile-label">トロフィー</span>
+              <span class="menu-tile-badge" id="badge-ach-count">0 / 18</span>
+            </button>
+          </nav>
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== ゲーム画面 ==================== -->
+    <section id="screen-game" class="screen screen--game" aria-label="ゲーム画面">
+      <header class="game-hud">
+        <div class="hud-left">
+          <button type="button" class="icon-btn icon-btn--pause" id="btn-pause" aria-label="一時停止">⏸</button>
+          <div class="stage-chip" id="hud-stage-chip">1〜100</div>
+          <div class="assist-chip is-hidden" id="hud-assist-chip">れんしゅう</div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-pill stat-pill--time">
+            <span class="stat-label">タイム</span>
+            <span class="stat-val" id="hud-time">0:00.0</span>
+          </div>
+          <div class="stat-pill stat-pill--left" id="hud-left-pill">
+            <span class="stat-label">のこり素数</span>
+            <span class="stat-val" id="hud-left">25</span>
+          </div>
+          <div class="stat-pill stat-pill--miss" id="hud-miss-pill">
+            <span class="stat-label">ミス</span>
+            <span class="stat-val" id="hud-miss">0</span>
+          </div>
+          <div class="stat-pill stat-pill--score">
+            <span class="stat-label">ポイント</span>
+            <span class="stat-val" id="hud-score">0</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button type="button" class="action-chip action-chip--hint" id="btn-hint" aria-label="ヒント（-300ポイント）" title="素数を1つひからせる (-300pt)">
+            <span>💡</span>
+            <span class="chip-text">ヒント</span>
+          </button>
+          <button type="button" class="action-chip action-chip--view is-hidden" id="btn-view-mode" aria-label="ぜんぶ表示にきりかえ" title="表示をきりかえる">
+            <span id="view-mode-icon">📄</span>
+            <span class="chip-text" id="view-mode-label">ぜんぶ</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-sound-game" aria-label="効果音のオンオフ">🔊</button>
+        </div>
+      </header>
+
+      <!-- けんちゃんリアクション＆進捗ゲージ -->
+      <div class="game-status-strip">
+        <div class="game-mascot-wrap">
+          <div class="game-mascot" id="game-mascot"></div>
+          <div class="game-speech" id="game-speech">素数をタッチしよう！</div>
+        </div>
+
+        <div class="progress-zone">
+          <div class="progress-meta">
+            <span class="progress-count" id="hud-found-label">0 / 25 こ</span>
+            <span class="best-pace" id="hud-best-pace"></span>
+            <div class="combo-badge is-hidden" id="hud-combo-badge">
+              <span id="hud-combo-text">2 COMBO!</span>
+            </div>
+          </div>
+          <div class="progress-track" id="progress-track">
+            <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+            <div class="progress-spark" id="progress-spark">💎</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 100ブロック切替タブ (300/500/1000のみ) -->
+      <div class="block-bar is-hidden" id="block-bar">
+        <button type="button" class="page-arrow" id="btn-prev-page" aria-label="まえの100">◀</button>
+        <div class="block-tabs" id="block-tabs" role="tablist"></div>
+        <button type="button" class="page-arrow" id="btn-next-page" aria-label="つぎの100">▶</button>
+      </div>
+
+      <!-- 盤面エリア -->
+      <div class="board-stage" id="board-stage">
+        <div class="board-grid board-grid--paged" id="board-grid"></div>
+      </div>
+
+      <!-- ブロッククリア演出バナー -->
+      <div class="block-clear-banner is-hidden" id="block-clear-banner" aria-live="polite">
+        <div class="block-clear-inner">
+          <span class="block-clear-star">★</span>
+          <span id="block-clear-text">1〜100 クリア！</span>
+          <span class="block-clear-star">★</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== リザルト画面 ==================== -->
+    <section id="screen-result" class="screen screen--result" aria-label="結果画面">
+      <div class="result-scroll">
+        <div class="result-card">
+          <div class="result-top">
+            <div class="result-mascot" id="result-mascot"></div>
+            <div class="result-headline">
+              <div class="result-badges">
+                <span class="stage-chip" id="result-stage-chip">1〜100</span>
+                <span class="record-ribbon is-hidden" id="result-record-ribbon">👑 NEW RECORD!</span>
+                <span class="rank-in-pill is-hidden" id="result-rank-in-pill">🏆 1位 ランクイン！</span>
+                <span class="assist-chip is-hidden" id="result-assist-chip">れんしゅうモード</span>
+              </div>
+              <h2 class="result-title" id="result-title">クリアおめでとう！！</h2>
+              <p class="result-sub" id="result-sub">すばらしい！</p>
+            </div>
+            <div class="rank-stamp" id="result-rank-stamp">S</div>
+          </div>
+
+          <!-- スコア大表示 -->
+          <div class="result-score-box">
+            <div class="result-score-label">トータルスコア</div>
+            <div class="result-score-value" id="result-score-value">0</div>
+            <div class="result-diff-row" id="result-diff-row"></div>
+          </div>
+
+          <!-- メトリクス 4枚 -->
+          <div class="result-metrics">
+            <div class="metric-card">
+              <span class="metric-label">⏱ タイム</span>
+              <strong class="metric-val" id="res-time">0:00.0</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">💥 ミス</span>
+              <strong class="metric-val" id="res-miss">0かい</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">⚡ 最大コンボ</span>
+              <strong class="metric-val" id="res-combo">0</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">💡 ヒント</span>
+              <strong class="metric-val" id="res-hint">0かい</strong>
+            </div>
+          </div>
+
+          <!-- 2カラム詳細 (iPadで見やすく並べる) -->
+          <div class="result-two-col">
+            <div class="result-panel">
+              <h3 class="panel-title">📊 スコアの内わけ</h3>
+              <dl class="breakdown-list" id="result-breakdown"></dl>
+
+              <div class="xp-box" id="result-xp-box">
+                <div class="xp-box-head">
+                  <span id="res-level-label">Lv.1 そすうのたまご</span>
+                  <strong id="res-xp-gain">+60 XP</strong>
+                </div>
+                <div class="level-xp-bar level-xp-bar--lg">
+                  <div class="level-xp-fill" id="res-xp-fill" style="width: 0%"></div>
+                </div>
+                <div class="levelup-tag is-hidden" id="res-levelup-tag">🎉 LEVEL UP!!</div>
+              </div>
+            </div>
+
+            <div class="result-panel">
+              <h3 class="panel-title">🏆 ランキング登録</h3>
+              <div class="name-save-row" id="result-name-form">
+                <input type="text" id="result-name-input" class="text-input" maxlength="12" placeholder="なまえ（けんちゃん）" autocomplete="off">
+                <button type="button" class="pill-btn pill-btn--save" id="btn-save-result-name">ほぞん</button>
+              </div>
+              <p class="name-save-note" id="result-name-note">このなまえでランキングにきろくされました！</p>
+              <div class="mini-ranking" id="result-mini-ranking"></div>
+            </div>
+          </div>
+
+          <!-- ミスふりかえり -->
+          <div class="result-panel result-review" id="result-review-panel">
+            <h3 class="panel-title">🔍 ミスした数字のふりかえり</h3>
+            <div class="review-chips" id="result-review-chips"></div>
+          </div>
+
+          <!-- アクションボタン -->
+          <div class="result-actions">
+            <button type="button" class="big-btn big-btn--primary" id="btn-play-again">🔄 もういちど！</button>
+            <button type="button" class="big-btn big-btn--next" id="btn-next-stage">➡ つぎのステージへ</button>
+            <button type="button" class="big-btn big-btn--ghost" id="btn-result-home">🏠 タイトルへ</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== カウントダウン & ポーズ ==================== -->
+  <div class="overlay is-hidden" id="overlay-countdown">
+    <div class="countdown-box">
+      <div class="countdown-stage" id="countdown-stage-name">1〜100</div>
+      <div class="countdown-num" id="countdown-num">3</div>
+      <div class="countdown-hint">タップで すぐスタート！</div>
+    </div>
+  </div>
+
+  <div class="overlay is-hidden" id="overlay-pause" role="dialog" aria-modal="true" aria-label="一時停止">
+    <div class="modal-card modal-card--compact">
+      <h2 class="modal-title">⏸ ちょっときゅうけい</h2>
+      <p class="pause-sub">タイマーはとまっているよ！</p>
+      <div class="pause-options" id="pause-auto-wrap">
+        <label class="assist-toggle assist-toggle--small" for="toggle-auto-advance">
+          <input type="checkbox" id="toggle-auto-advance" checked>
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          <span class="assist-text"><strong>100こ制覇でつぎのページへ自動移動</strong></span>
+        </label>
+      </div>
+      <div class="modal-stack-btns">
+        <button type="button" class="big-btn big-btn--primary" id="btn-resume">▶ ゲームをつづける</button>
+        <button type="button" class="big-btn big-btn--warn" id="btn-restart-from-pause">🔄 はじめからやりなおす</button>
+        <button type="button" class="big-btn big-btn--ghost" id="btn-quit-home">🏠 タイトルへもどる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：ランキング ==================== -->
+  <div class="overlay is-hidden" id="modal-ranking" role="dialog" aria-modal="true" aria-label="ランキング">
+    <div class="modal-card modal-card--wide">
+      <div class="modal-head">
+        <h2 class="modal-title">🏆 ランキング TOP 10</h2>
+        <button type="button" class="close-btn" data-close-modal="modal-ranking" aria-label="とじる">✕</button>
+      </div>
+      <div class="seg-tabs" id="ranking-stage-tabs">
+        <button type="button" class="seg-tab is-active" data-stage="100">1〜100</button>
+        <button type="button" class="seg-tab" data-stage="300">1〜300</button>
+        <button type="button" class="seg-tab" data-stage="500">1〜500</button>
+        <button type="button" class="seg-tab" data-stage="1000">1〜1000</button>
+      </div>
+      <div class="modal-body ranking-body" id="ranking-list-wrap"></div>
+      <div class="modal-foot">
+        <button type="button" class="text-danger-btn" id="btn-reset-stage-rank">このステージのきろくをけす</button>
+        <button type="button" class="pill-btn pill-btn--primary" data-close-modal="modal-ranking">とじる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：素数ずかん ==================== -->
+  <div class="overlay is-hidden" id="modal-dex" role="dialog" aria-modal="true" aria-label="素数ずかん">
+    <div class="modal-card modal-card--wide modal-card--tall">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">📘 素数ずかん</h2>
+          <p class="modal-sub" id="dex-progress-text">みつけた素数：0 / 168 こ（0%）</p>
+        </div>
+        <button type="button" class="close-btn" data-close-modal="modal-dex" aria-label="とじる">✕</button>
+      </div>
+      <div class="dex-bar-wrap">
+        <div class="level-xp-bar level-xp-bar--lg">
+          <div class="level-xp-fill" id="dex-progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+      <div class="seg-tabs seg-tabs--wrap" id="dex-filter-tabs">
+        <button type="button" class="seg-tab is-active" data-filter="all">ぜんぶ</button>
+        <button type="button" class="seg-tab" data-filter="found">みつけた</button>
+        <button type="button" class="seg-tab" data-filter="rare">🌟 レア</button>
+        <button type="button" class="seg-tab" data-filter="twin">👯 双子</button>
+        <button type="button" class="seg-tab" data-filter="palindrome">🪞 回文</button>
+        <button type="button" class="seg-tab" data-filter="emirp">🔄 さかさ</button>
+      </div>
+      <div class="dex-detail" id="dex-detail">
+        <span class="dex-detail-empty">みつけた素数をタップすると、ひみつの豆ちしきが見られるよ！</span>
+      </div>
+      <div class="modal-body dex-grid" id="dex-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：トロフィー ==================== -->
+  <div class="overlay is-hidden" id="modal-achievements" role="dialog" aria-modal="true" aria-label="トロフィー">
+    <div class="modal-card modal-card--wide modal-card--tall">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">🎖️ トロフィー＆じっせき</h2>
+          <p class="modal-sub" id="ach-progress-text">0 / 18 こ ゲット！</p>
+        </div>
+        <button type="button" class="close-btn" data-close-modal="modal-achievements" aria-label="とじる">✕</button>
+      </div>
+      <div class="modal-body ach-grid" id="ach-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：プレイヤー名 ==================== -->
+  <div class="overlay is-hidden" id="modal-name" role="dialog" aria-modal="true" aria-label="プレイヤー名">
+    <div class="modal-card modal-card--compact">
+      <div class="modal-head">
+        <h2 class="modal-title">👤 なまえをせってい</h2>
+        <button type="button" class="close-btn" data-close-modal="modal-name" aria-label="とじる">✕</button>
+      </div>
+      <p class="modal-desc">ランキングにのる なまえを入力してね！</p>
+      <input type="text" id="home-name-input" class="text-input text-input--lg" maxlength="12" placeholder="けんちゃん" autocomplete="off">
+      <div class="modal-stack-btns">
+        <button type="button" class="big-btn big-btn--primary" id="btn-confirm-name">けってい！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：テーマ ==================== -->
+  <div class="overlay is-hidden" id="modal-theme" role="dialog" aria-modal="true" aria-label="テーマ切替">
+    <div class="modal-card modal-card--compact">
+      <div class="modal-head">
+        <h2 class="modal-title">🎨 テーマカラー</h2>
+        <button type="button" class="close-btn" data-close-modal="modal-theme" aria-label="とじる">✕</button>
+      </div>
+      <div class="theme-grid" id="theme-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：あそびかた ==================== -->
+  <div class="overlay is-hidden" id="modal-howto" role="dialog" aria-modal="true" aria-label="あそびかた">
+    <div class="modal-card modal-card--wide">
+      <div class="modal-head">
+        <h2 class="modal-title">❓ あそびかた＆素数のコツ</h2>
+        <button type="button" class="close-btn" data-close-modal="modal-howto" aria-label="とじる">✕</button>
+      </div>
+      <div class="modal-body howto-body">
+        <div class="howto-block">
+          <h3>💎 素数（そすう）ってなに？</h3>
+          <p><strong>1とその数じしん</strong>でしか わりきれない、2いじょうの数字だよ！（例：<strong>2, 3, 5, 7, 11, 13…</strong>）<br>※ <strong>1は素数じゃない</strong>から気をつけてね！</p>
+        </div>
+        <div class="howto-block">
+          <h3>🎮 ルール＆スコア</h3>
+          <ul>
+            <li>ならんでいる数字から、<strong>素数だけをぜんぶタッチ</strong>しよう！</li>
+            <li><strong>タイムがはやい</strong>ほど、<strong>ミスがすくない</strong>ほど高スコア！</li>
+            <li>ミスせずに連続でタッチすると<strong>コンボボーナス</strong>！<strong>10コンボ</strong>で虹色の<strong>FEVERモード</strong>突入！</li>
+            <li>1〜300いじょうは、上の<strong>100ごとのタブ</strong>や<strong>左右スワイプ</strong>でサクサク移動できるよ。タブの数字は「そのページの残り素数」だよ！</li>
+          </ul>
+        </div>
+        <div class="howto-block howto-tips">
+          <h3>🧠 素数をみわける ひみつのコツ！</h3>
+          <div class="tip-cards">
+            <div class="tip-card"><strong>2の倍数</strong><span>2いがい の ぐうすう（0,2,4,6,8でおわる）は×</span></div>
+            <div class="tip-card"><strong>5の倍数</strong><span>5いがい の 0,5でおわる数は×</span></div>
+            <div class="tip-card"><strong>3の倍数</strong><span>けたをぜんぶたして3でわれたら×<br>例：57 → 5+7=12（×）</span></div>
+            <div class="tip-card"><strong>ひっかけ注意！</strong><span><strong>51</strong>(3×17)・<strong>57</strong>(3×19)・<strong>91</strong>(7×13)・<strong>119</strong>(7×17)・<strong>143</strong>(11×13)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot modal-foot--center">
+        <button type="button" class="big-btn big-btn--primary" data-close-modal="modal-howto">わかった！あそぶ！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (works on both http:// and file://) -->
+  <script defer src="./js/primes.js"></script>
+  <script defer src="./js/storage.js"></script>
+  <script defer src="./js/sound.js"></script>
+  <script defer src="./js/effects.js"></script>
+  <script defer src="./js/mascot.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
